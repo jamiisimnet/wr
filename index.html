@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WR System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(135deg, #f0f4fa 0%, #e2e8f2 100%); min-height: 100vh; }
+        .login-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 30% 20%, #0a0f1f, #020617); z-index: 1000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+        .login-card { background: rgba(15, 25, 45, 0.85); backdrop-filter: blur(20px); border-radius: 56px; padding: 2.5rem 2rem 3rem; width: 90%; max-width: 440px; border: 1px solid rgba(0, 255, 255, 0.3); animation: slideUp 0.6s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+        .login-card h2 { color: white; font-weight: 700; font-size: 2.2rem; text-align: center; background: linear-gradient(135deg, #fff, #00e0ff); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 2rem; }
+        .login-card input { width: 100%; padding: 14px 20px; margin: 12px 0; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 60px; color: white; font-size: 1rem; outline: none; transition: 0.2s; }
+        .login-card input:focus { border-color: #00e0ff; background: rgba(255,255,255,0.2); }
+        .login-btn { background: linear-gradient(90deg, #00e0ff, #0099cc); border: none; width: 100%; padding: 14px; border-radius: 60px; font-weight: bold; font-size: 1rem; margin-top: 20px; color: #0a0f1f; cursor: pointer; transition: 0.2s; }
+        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .app-wrapper { display: none; min-height: 100vh; }
+        .dashboard-layout { display: flex; }
+        .sidebar { width: 280px; background: rgba(8, 18, 32, 0.96); backdrop-filter: blur(12px); color: #eef2ff; position: fixed; height: 100vh; overflow-y: auto; z-index: 100; border-right: 1px solid rgba(0, 224, 255, 0.2); }
+        .sidebar-header { padding: 32px 24px; font-size: 1.9rem; font-weight: 800; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-menu { list-style: none; padding: 20px 0; }
+        .sidebar-menu li { padding: 12px 24px; margin: 6px 12px; border-radius: 40px; cursor: pointer; display: flex; align-items: center; gap: 14px; transition: 0.2s; }
+        .sidebar-menu li:hover, .sidebar-menu li.active { background: rgba(0, 224, 255, 0.2); color: #00e0ff; }
+        .main-content { margin-left: 280px; flex: 1; padding: 28px 36px; }
+        .cards-row { display: flex; flex-wrap: wrap; gap: 24px; margin-bottom: 32px; }
+        .stat-card { background: white; border-radius: 32px; padding: 24px 28px; flex: 1; min-width: 180px; transition: transform 0.2s; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .stat-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+        .stat-number { font-size: 2.5rem; font-weight: 800; margin-top: 8px; color: #0f172a; }
+        .glass-table { background: white; border-radius: 28px; overflow-x: auto; box-shadow: 0 4px 16px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .table-header { padding: 20px 24px 0 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 2px solid #f1f5f9; margin-bottom: 0; }
+        .table-header h3 { font-size: 1.3rem; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 10px; }
+        .badge-count { background: #e2e8f0; padding: 4px 10px; border-radius: 40px; font-size: 0.75rem; font-weight: 600; color: #1e293b; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 16px 18px; text-align: left; border-bottom: 1px solid #edf2f7; }
+        th { background: #f8fafc; font-weight: 600; color: #1e293b; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fafcff; }
+        button { background: #1e293b; border: none; color: white; padding: 6px 14px; border-radius: 40px; cursor: pointer; font-size: 0.75rem; font-weight: 500; transition: all 0.2s; }
+        button:hover { background: #00a3c4; transform: scale(0.96); }
+        button:disabled { background: #94a3b8; cursor: not-allowed; transform: none; }
+        .form-card { background: white; border-radius: 32px; padding: 32px 36px; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
+        .form-card h2 { font-size: 1.6rem; margin-bottom: 28px; border-left: 5px solid #00e0ff; padding-left: 20px; color: #0f172a; }
+        .form-group { margin-bottom: 24px; }
+        .form-group label { font-weight: 600; color: #334155; display: block; margin-bottom: 8px; font-size: 0.9rem; }
+        input, select { padding: 12px 18px; border-radius: 60px; border: 1.5px solid #e2e8f0; width: 100%; transition: 0.2s; background: white; font-size: 0.95rem; }
+        input:focus, select:focus { outline: none; border-color: #00e0ff; box-shadow: 0 0 0 3px rgba(0,224,255,0.1); }
+        .flex-2col { display: flex; gap: 24px; flex-wrap: wrap; }
+        .flex-2col > div { flex: 1; }
+        .submit-btn { background: linear-gradient(90deg, #0f172a, #1e293b); color: white; padding: 14px 32px; border-radius: 60px; border: none; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.95rem; }
+        .submit-btn:hover { transform: translateY(-2px); background: linear-gradient(90deg, #1e293b, #2d3a4e); }
+        @media (max-width: 800px) { .sidebar { transform: translateX(-100%); width: 260px; } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; padding: 80px 16px 24px; } .menu-toggle { display: block; position: fixed; top: 18px; left: 18px; z-index: 200; background: #0f172a; color: white; border: none; padding: 12px 16px; border-radius: 30px; cursor: pointer; } }
+        .menu-toggle { display: none; }
+        .popup-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(4px); }
+        .popup-card { background: white; border-radius: 48px; padding: 32px; width: 380px; text-align: center; animation: fadeInUp 0.3s ease; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .sync-status { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: white; padding: 8px 16px; border-radius: 40px; font-size: 12px; z-index: 99; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+        .badge { background: #e2e8f0; padding: 4px 12px; border-radius: 40px; font-size: 0.7rem; font-weight: 600; display: inline-block; }
+        .badge-verified { background: #d1fae5; color: #059669; }
+        .badge-unverified { background: #fee2e2; color: #dc2626; }
+        .status-open { background: #fef3c7; color: #d97706; padding: 4px 10px; border-radius: 40px; font-size: 0.7rem; font-weight: 600; display: inline-block; }
+        .status-closed { background: #d1fae5; color: #059669; padding: 4px 10px; border-radius: 40px; font-size: 0.7rem; font-weight: 600; display: inline-block; }
+        .status-pending { background: #fee2e2; color: #dc2626; padding: 4px 10px; border-radius: 40px; font-size: 0.7rem; font-weight: 600; display: inline-block; }
+        .commission-amount { font-weight: 700; color: #0f172a; }
+        .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+        .upgrade-btn, .withdraw-btn { font-size: 0.7rem; padding: 5px 12px; }
+    </style>
+</head>
+<body>
+<div id="loginRoot" class="login-container">
+    <div class="login-card">
+        <h2>⚡ WR ENTERPRISE</h2>
+        <input type="text" id="loginUsername" placeholder="Username" autocomplete="off">
+        <input type="password" id="loginPassword" placeholder="Password">
+        <button class="login-btn" id="doLoginBtn"><i class="fas fa-arrow-right"></i> ACCESS SYSTEM</button>
+        <div id="loginError" style="color:#ffb347; margin-top:16px; text-align:center;"></div>
+        
+    </div>
+</div>
+
+<div class="app-wrapper" id="appWrapper">
+    <button class="menu-toggle" id="mobileToggle"><i class="fas fa-bars"></i> Menu</button>
+    <div class="dashboard-layout">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">WR<span style="color:#00e0ff;">.</span></div>
+            <ul class="sidebar-menu">
+                <li data-page="home"><i class="fas fa-home"></i> Home</li>
+                <li data-page="new"><i class="fas fa-user-plus"></i> New</li>
+                <li data-page="wr1"><i class="fas fa-chart-line"></i> WR1</li>
+                <li data-page="wr2"><i class="fas fa-chart-simple"></i> WR2</li>
+                <li data-page="interns"><i class="fas fa-graduation-cap"></i> Interns</li>
+                <li data-page="commission"><i class="fas fa-coins"></i> Commission</li>
+                <li data-page="account"><i class="fas fa-credit-card"></i> Account</li>
+                <li data-page="logout"><i class="fas fa-sign-out-alt"></i> Logout</li>
+            </ul>
+        </div>
+        <div class="main-content" id="mainContent"></div>
+    </div>
+    <div class="sync-status" id="syncStatus">📡 Ready</div>
+</div>
+
+<script>
+    // ==================== GOOGLE SHEETS CONFIGURATION ====================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw0cjjSePR13x258IKf7ZZjO-NSt8sDVxWYSjKA5lNiytCNKcP32aLHIK95iXpo2tR_/exec";
+    
+    let users = [];
+    let commissionsLog = [];
+    let currentPage = "home";
+    let sheetConnected = false;
+    let currentLoggedInUser = null;
+    
+    // ==================== JSONP REQUEST ====================
+    function jsonpRequest(params) {
+        return new Promise((resolve, reject) => {
+            const callback = 'jsonp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            window[callback] = function(data) {
+                delete window[callback];
+                if (script && script.parentNode) document.body.removeChild(script);
+                resolve(data);
+            };
+            const url = new URL(SCRIPT_URL);
+            Object.keys(params).forEach(key => url.searchParams.append(key, params[key]));
+            url.searchParams.append('callback', callback);
+            const script = document.createElement('script');
+            script.src = url.toString();
+            script.onerror = () => {
+                delete window[callback];
+                if (script && script.parentNode) document.body.removeChild(script);
+                reject(new Error('JSONP request failed'));
+            };
+            document.body.appendChild(script);
+        });
+    }
+    
+    // ==================== LOGIN ====================
+    async function verifyLogin(username, password) {
+        try {
+            const response = await jsonpRequest({ action: "verifyLogin", username, password });
+            return response;
+        } catch(e) {
+            return { authenticated: false, message: "Connection error" };
+        }
+    }
+    
+    // ==================== DATA LOADING ====================
+    async function loadDataFromSheet() {
+        document.getElementById("syncStatus").innerHTML = "🔄 Loading...";
+        try {
+            const response = await jsonpRequest({ action: "getAllData" });
+            if (response.status === "success") {
+                users = response.users || [];
+                commissionsLog = response.commissions || [];
+                users.forEach(u => u.balance = parseFloat(u.balance) || 0);
+                saveToLocal();
+                sheetConnected = true;
+                document.getElementById("syncStatus").innerHTML = "✅ Synced";
+                setTimeout(() => { document.getElementById("syncStatus").innerHTML = "📡 Connected"; }, 2000);
+                return true;
+            }
+        } catch(e) {
+            loadFromLocal();
+            sheetConnected = false;
+            document.getElementById("syncStatus").innerHTML = "⚠️ Offline";
+        }
+        return false;
+    }
+    
+    async function saveToSheet(action, data) {
+        if (!sheetConnected) return;
+        try { await jsonpRequest({ action, ...data }); } catch(e) {}
+    }
+    
+    function saveToLocal() {
+        localStorage.setItem("wr_users", JSON.stringify(users));
+        localStorage.setItem("wr_commissions", JSON.stringify(commissionsLog));
+    }
+    
+    function loadFromLocal() {
+        const u = localStorage.getItem("wr_users");
+        const c = localStorage.getItem("wr_commissions");
+        if (u) users = JSON.parse(u);
+        if (c) commissionsLog = JSON.parse(c);
+        if (users.length === 0) initMockData();
+    }
+    
+    function initMockData() {
+        users = [
+            { id: "u1", name: "Sophia WR1", phone: "+1234567891", password: "pass", type: "WR1", referee: "", joinDate: new Date().toISOString().slice(0,10), balance: 125.5, withdrawnStatus: null },
+            { id: "u2", name: "James WR2", phone: "+1234567892", password: "pass", type: "WR2", referee: "", joinDate: new Date().toISOString().slice(0,10), balance: 340.0, withdrawnStatus: null },
+            { id: "u3", name: "Emma Intern", phone: "+1234567893", password: "pass", type: "intern", referee: "u1", joinDate: new Date().toISOString().slice(0,10), balance: 10.0, withdrawnStatus: "unverified" }
+        ];
+        commissionsLog = [];
+        saveToLocal();
+    }
+    
+    function saveData() {
+        saveToLocal();
+        users.forEach(user => saveToSheet("saveUser", { userData: JSON.stringify(user) }));
+        commissionsLog.forEach(comm => saveToSheet("saveCommission", { commissionData: JSON.stringify(comm) }));
+    }
+    
+    // ==================== BUSINESS LOGIC ====================
+    function updateDailyCommissionStatus() {
+        const today = new Date().toISOString().slice(0,10);
+        users.filter(u => ["intern","WR1","WR2","WR3"].includes(u.type)).forEach(user => {
+            if (!commissionsLog.some(c => c.userId === user.id && c.date === today)) {
+                if (user.type === "intern") {
+                    const diffDays = Math.floor((new Date() - new Date(user.joinDate)) / (1000*60*60*24));
+                    if (diffDays >= 4) return;
+                }
+                commissionsLog.push({ userId: user.id, date: today, status: "open", videosWatched: null, closedAt: null });
+            }
+        });
+        saveData();
+    }
+    
+    function getCommissionAmount(userType) {
+        if (userType === "intern" || userType === "WR1") return 1.2;
+        if (userType === "WR2") return 4.0;
+        if (userType === "WR3") return 12.0;
+        return 0;
+    }
+    
+    function processCommissionWithVideos(userId, date, videosAnswered) {
+        const entry = commissionsLog.find(c => c.userId === userId && c.date === date && c.status === "open");
+        if (!entry) return { success: false, msg: "Commission already closed" };
+        if (videosAnswered !== 5) return { success: false, msg: "❌ Must watch exactly 5 videos!" };
+        entry.status = "closed";
+        entry.videosWatched = 5;
+        entry.closedAt = new Date().toISOString();
+        const user = users.find(u => u.id === userId);
+        if (user) user.balance += getCommissionAmount(user.type);
+        saveData();
+        return { success: true, msg: `✅ Commission closed! +$${getCommissionAmount(user?.type)} added.` };
+    }
+    
+    function withdrawFunds(userId, amount) {
+        const user = users.find(u => u.id === userId);
+        if (!user) return "User not found";
+        const val = parseFloat(amount);
+        if (isNaN(val) || val <= 0) return "Invalid amount";
+        if (user.balance < val) return "❌ Insufficient funds";
+        user.balance -= val;
+        if (user.type === "intern") user.withdrawnStatus = "verified";
+        saveData();
+        return `💰 Withdrawn $${val.toFixed(2)} successfully`;
+    }
+    
+    function upgradeUser(userId, currentType) {
+        const user = users.find(u => u.id === userId);
+        if (!user) return false;
+        let options = currentType === "intern" ? ["WR1", "WR2", "WR3"] : (currentType === "WR1" ? ["WR2", "WR3"] : (currentType === "WR2" ? ["WR3", "WR4"] : []));
+        const target = prompt(`Upgrade ${user.name} to:\n${options.join(", ")}`);
+        if (!target || !options.includes(target)) return false;
+        user.type = target;
+        saveData();
+        alert(`✅ Upgraded to ${target}`);
+        return true;
+    }
+    
+    function addNewUser(name, phone, password, type, refereeId) {
+        if (users.find(u => u.phone === phone)) return "Phone exists";
+        const newId = "u" + Date.now() + Math.random().toString(36).substr(2, 4);
+        const newUser = {
+            id: newId, name, phone, password, type, referee: refereeId || "",
+            joinDate: new Date().toISOString().slice(0,10), balance: 0,
+            withdrawnStatus: type === "intern" ? "unverified" : null
+        };
+        users.push(newUser);
+        if (refereeId && type === "intern") {
+            const ref = users.find(u => u.id === refereeId);
+            if (ref) { ref.balance += 4.32; alert(`🎉 Referee ${ref.name} +$4.32`); }
+        }
+        saveData();
+        updateDailyCommissionStatus();
+        return "✅ User registered!";
+    }
+    
+    // ==================== RENDER FUNCTIONS ====================
+    function render() {
+        const container = document.getElementById("mainContent");
+        if (currentPage === "home") renderHome(container);
+        else if (currentPage === "new") renderNew(container);
+        else if (currentPage === "wr1") renderTable(container, "WR1");
+        else if (currentPage === "wr2") renderTable(container, "WR2");
+        else if (currentPage === "interns") renderInterns(container);
+        else if (currentPage === "commission") renderCommission(container);
+        else if (currentPage === "account") renderAccount(container);
+    }
+    
+    function renderHome(c) {
+        c.innerHTML = `<div class="cards-row">
+            <div class="stat-card"><h3><i class="fas fa-chart-line"></i> WR1 Agents</h3><div class="stat-number">${users.filter(u=>u.type==="WR1").length}</div></div>
+            <div class="stat-card"><h3><i class="fas fa-chart-simple"></i> WR2 Agents</h3><div class="stat-number">${users.filter(u=>u.type==="WR2").length}</div></div>
+            <div class="stat-card"><h3><i class="fas fa-graduation-cap"></i> Interns</h3><div class="stat-number">${users.filter(u=>u.type==="intern").length}</div></div>
+        </div><div class="glass-table" style="padding:50px;text-align:center"><i class="fas fa-chart-line" style="font-size:52px;opacity:0.4"></i><p style="margin-top:20px;font-size:1.1rem">Welcome to WR Dashboard</p><p style="margin-top:8px;font-size:13px;color:#666">Logged in as: ${currentLoggedInUser?.fullName || currentLoggedInUser?.username || 'User'}</p></div>`;
+    }
+    
+    function renderTable(c, type) {
+        const filtered = users.filter(u=>u.type===type);
+        c.innerHTML = `<div class="glass-table"><div class="table-header"><h3><i class="fas fa-users"></i> ${type} Members <span class="badge-count">${filtered.length} total</span></h3></div>
+        <table><thead><tr><th>Name</th><th>Phone</th><th>Join Date</th><th>Balance</th><th>Actions</th></tr></thead><tbody>
+        ${filtered.map(u => `<tr>
+            <td><i class="fas fa-user-circle" style="margin-right:8px;color:#64748b"></i>${u.name}</td>
+            <td>${u.phone}</td>
+            <td>${u.joinDate}</td>
+            <td><strong>$${u.balance.toFixed(2)}</strong></td>
+            <td class="action-buttons"><button class="upgrade-btn" data-id="${u.id}">⬆️ Upgrade</button><button class="withdraw-btn" data-id="${u.id}">💸 Withdraw</button></td>
+        </tr>`).join('')}
+        ${filtered.length === 0 ? '<tr><td colspan="5" style="text-align:center;padding:40px">No members found</td></tr>' : ''}
+        </tbody></table></div>`;
+        attachUpgradeEvents(); attachWithdrawEvents();
+    }
+    
+    function renderInterns(c) {
+        const interns = users.filter(u=>u.type==="intern");
+        c.innerHTML = `<div class="glass-table"><div class="table-header"><h3><i class="fas fa-graduation-cap"></i> Intern Members <span class="badge-count">${interns.length} total</span></h3></div>
+        <table><thead><tr><th>Name</th><th>Phone</th><th>Join Date</th><th>Balance</th><th>Withdrawn Status</th><th>Actions</th></tr></thead><tbody>
+        ${interns.map(u => `<tr>
+            <td><i class="fas fa-user" style="margin-right:8px;color:#64748b"></i>${u.name}</td>
+            <td>${u.phone}</td>
+            <td>${u.joinDate}</td>
+            <td><strong>$${u.balance.toFixed(2)}</strong></td>
+            <td><span class="badge ${u.withdrawnStatus === 'verified' ? 'badge-verified' : 'badge-unverified'}">${u.withdrawnStatus || 'unverified'}</span></td>
+            <td class="action-buttons"><button class="upgrade-btn" data-id="${u.id}">⬆️ Upgrade</button><button class="withdraw-btn" data-id="${u.id}">💸 Withdraw</button></td>
+        </tr>`).join('')}
+        ${interns.length === 0 ? '<tr><td colspan="6" style="text-align:center;padding:40px">No intern members found</td></tr>' : ''}
+        </tbody></table></div>`;
+        attachUpgradeEvents(); attachWithdrawEvents();
+    }
+    
+    function renderCommission(c) {
+        const today = new Date().toISOString().slice(0,10);
+        c.innerHTML = `<div class="cards-row"><div class="stat-card"><h3><i class="fas fa-calendar-day"></i> Today</h3><div class="stat-number" style="font-size:1.3rem">${today}</div></div>
+        <div class="stat-card"><h3><i class="fas fa-clock"></i> Open</h3><div class="stat-number">${commissionsLog.filter(c => c.date === today && c.status === "open").length}</div></div>
+        <div class="stat-card"><h3><i class="fas fa-check-circle"></i> Closed</h3><div class="stat-number">${commissionsLog.filter(c => c.date === today && c.status === "closed").length}</div></div></div>
+        <div class="glass-table"><div class="table-header"><h3><i class="fas fa-coins"></i> Daily Commission Status</h3></div>
+        <table><thead><tr><th>Member</th><th>Phone</th><th>Type</th><th>Rate</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        ${users.filter(u => ["intern","WR1","WR2","WR3"].includes(u.type)).map(u => {
+            const entry = commissionsLog.find(c => c.userId === u.id && c.date === today);
+            const status = entry?.status || "pending";
+            const dailyRate = getCommissionAmount(u.type);
+            let statusHtml = status === "open" ? '<span class="status-open">🔓 Open</span>' : (status === "closed" ? '<span class="status-closed">✅ Closed</span>' : '<span class="status-pending">⏳ Pending</span>');
+            let actionHtml = status === "open" ? `<button class="day-pay-btn" data-user="${u.id}" data-date="${today}">🎥 Verify</button>` : `<button disabled style="background:#94a3b8">🔒 Completed</button>`;
+            return `<tr><td><i class="fas fa-user"></i> ${u.name}</td><td>${u.phone}</td><td><span class="badge">${u.type}</span></td><td class="commission-amount">+$${dailyRate.toFixed(2)}</td><td>${statusHtml}</td><td>${actionHtml}</td></tr>`;
+        }).join('')}
+        ${users.filter(u => ["intern","WR1","WR2","WR3"].includes(u.type)).length === 0 ? '<tr><td colspan="6" style="text-align:center;padding:40px">No commission users</td></tr>' : ''}
+        </tbody></table></div>`;
+        document.querySelectorAll('.day-pay-btn').forEach(btn => btn.onclick = () => showVideoPopup(btn.dataset.user, btn.dataset.date));
+    }
+    
+    function showVideoPopup(userId, date) {
+        const user = users.find(u => u.id === userId);
+        const div = document.createElement('div'); div.className = 'popup-modal';
+        div.innerHTML = `<div class="popup-card"><h3><i class="fas fa-video"></i> Video Verification</h3><p style="margin:15px 0">Member: <strong>${user?.name}</strong> (${user?.type})</p><p>Commission: <strong style="color:#059669">+$${getCommissionAmount(user?.type)}</strong></p><hr style="margin:15px 0"><p>How many videos? <strong style="color:#00a3c4">(Answer: 5)</strong></p><input type="number" id="videoAns" placeholder="Enter number" style="margin:15px 0"><div style="display:flex;gap:12px;justify-content:center"><button id="submitAns" style="background:#0f172a">Submit</button><button id="cancelPopup" style="background:#6c757d">Cancel</button></div></div>`;
+        document.body.appendChild(div);
+        document.getElementById('submitAns').onclick = () => {
+            const ans = parseInt(document.getElementById('videoAns').value);
+            const result = processCommissionWithVideos(userId, date, ans);
+            alert(result.msg); div.remove(); render();
+        };
+        document.getElementById('cancelPopup').onclick = () => div.remove();
+    }
+    
+    function renderAccount(c) {
+        let totalBalance = users.reduce((a,u)=>a+u.balance,0);
+        c.innerHTML = `<div class="cards-row"><div class="stat-card"><h3><i class="fas fa-wallet"></i> Total Balance</h3><div class="stat-number">$${totalBalance.toFixed(2)}</div></div>
+        <div class="stat-card"><h3><i class="fas fa-chart-line"></i> System Revenue</h3><div class="stat-number">$${(totalBalance * 0.08).toFixed(2)}</div></div></div>
+        <div class="glass-table"><div class="table-header"><h3><i class="fas fa-users"></i> All Members & Referrals</h3></div>
+        <table><thead><tr><th>Name</th><th>Phone</th><th>Balance</th><th>Referred By</th></tr></thead><tbody>
+        ${users.map(u => `<tr><td><i class="fas fa-user"></i> ${u.name}</td><td>${u.phone}</td><td><strong>$${u.balance.toFixed(2)}</strong></td><td>${u.referee ? (users.find(r=>r.id===u.referee)?.name || 'Unknown') : '—'}</td></tr>`).join('')}
+        </tbody></table></div>`;
+    }
+    
+    function renderNew(c) {
+        const options = users.filter(u=>u.type==="WR1"||u.type==="WR2").map(u=>`<option value="${u.id}">${u.name} (${u.type})</option>`).join('');
+        c.innerHTML = `<div class="form-card"><h2><i class="fas fa-user-plus"></i> Register New Member</h2>
+            <div class="flex-2col"><div class="form-group"><label>Full Name *</label><input id="newName" placeholder="Enter full name"></div><div class="form-group"><label>Phone Number *</label><input id="newPhone" placeholder="+1234567890"></div></div>
+            <div class="flex-2col"><div class="form-group"><label>Password *</label><input id="newPass" type="password" placeholder="Create password"></div><div class="form-group"><label>Account Type</label><select id="newType"><option value="intern">Intern</option><option value="WR1">WR1</option><option value="WR2">WR2</option></select></div></div>
+            <div class="form-group"><label><i class="fas fa-user-tie"></i> Referee (WR1/WR2 only)</label><select id="refereeSelect"><option value="">-- No Referee --</option>${options}</select></div>
+            <button class="submit-btn" id="submitUser"><i class="fas fa-save"></i> Create Account</button></div>`;
+        document.getElementById("submitUser").onclick = () => {
+            const name = document.getElementById("newName").value.trim();
+            const phone = document.getElementById("newPhone").value.trim();
+            const pwd = document.getElementById("newPass").value;
+            const type = document.getElementById("newType").value;
+            const ref = document.getElementById("refereeSelect").value;
+            if (!name || !phone || !pwd) return alert("Fill all fields");
+            const res = addNewUser(name, phone, pwd, type, ref);
+            alert(res);
+            if (res.includes("✅")) render();
+        };
+    }
+    
+    function attachUpgradeEvents() {
+        document.querySelectorAll('.upgrade-btn').forEach(btn => {
+            btn.onclick = () => {
+                const user = users.find(u => u.id === btn.dataset.id);
+                if (user) upgradeUser(user.id, user.type);
+                render();
+            };
+        });
+    }
+    
+    function attachWithdrawEvents() {
+        document.querySelectorAll('.withdraw-btn').forEach(btn => {
+            btn.onclick = () => {
+                const amt = prompt("💰 Withdrawal amount (USD):");
+                if (amt && !isNaN(parseFloat(amt))) {
+                    alert(withdrawFunds(btn.dataset.id, parseFloat(amt)));
+                    render();
+                } else if (amt) alert("Invalid amount");
+            };
+        });
+    }
+    
+    function handleLogout() {
+        localStorage.removeItem("wr_loggedInUser");
+        currentLoggedInUser = null;
+        document.getElementById("appWrapper").style.display = "none";
+        document.getElementById("loginRoot").style.display = "flex";
+        document.getElementById("loginUsername").value = "";
+        document.getElementById("loginPassword").value = "";
+        document.getElementById("loginError").innerHTML = "";
+        currentPage = "home";
+    }
+    
+    async function setupLogin() {
+        document.getElementById("loginRoot").style.display = "flex";
+        document.getElementById("appWrapper").style.display = "none";
+        localStorage.removeItem("wr_loggedInUser");
+        document.getElementById("doLoginBtn").onclick = async () => {
+            const username = document.getElementById("loginUsername").value.trim();
+            const password = document.getElementById("loginPassword").value;
+            if (!username || !password) {
+                document.getElementById("loginError").innerHTML = '<i class="fas fa-exclamation-triangle"></i> Enter credentials';
+                return;
+            }
+            const btn = document.getElementById("doLoginBtn");
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
+            const result = await verifyLogin(username, password);
+            btn.disabled = false; btn.innerHTML = '<i class="fas fa-arrow-right"></i> ACCESS SYSTEM';
+            if (result.authenticated === true) {
+                currentLoggedInUser = { username, fullName: result.fullName || username, role: result.role || "user" };
+                localStorage.setItem("wr_loggedInUser", JSON.stringify(currentLoggedInUser));
+                document.getElementById("loginRoot").style.display = "none";
+                document.getElementById("appWrapper").style.display = "block";
+                await loadDataFromSheet();
+                updateDailyCommissionStatus();
+                render();
+            } else {
+                document.getElementById("loginError").innerHTML = '<i class="fas fa-lock"></i> Invalid credentials';
+            }
+        };
+        document.getElementById("loginPassword").addEventListener("keypress", (e) => { if (e.key === "Enter") document.getElementById("doLoginBtn").click(); });
+        document.getElementById("loginUsername").addEventListener("keypress", (e) => { if (e.key === "Enter") document.getElementById("doLoginBtn").click(); });
+    }
+    
+    document.querySelectorAll(".sidebar-menu li").forEach(li => {
+        li.addEventListener("click", () => {
+            const page = li.dataset.page;
+            if (page === "logout") handleLogout();
+            else { currentPage = page; render(); }
+            document.querySelectorAll(".sidebar-menu li").forEach(l=>l.classList.remove("active"));
+            li.classList.add("active");
+            if (window.innerWidth <= 800) document.getElementById("sidebar").classList.remove("open");
+        });
+    });
+    document.getElementById("mobileToggle")?.addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
+    setupLogin();
+</script>
+</body>
+</html>
